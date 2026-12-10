@@ -119,8 +119,8 @@ export async function createStickerFromImage(
       upload: uploadMedia,
       save: (media_id) => saveSticker({ media_id }),
       refresh: refreshStickerPacks,
-      queue: async (prepared) => {
-        await queueSticker(prepared);
+      queue: async (prepared, mediaId) => {
+        await queueSticker(prepared, mediaId);
         void flushStickerOutbox(refreshStickerPacks);
       },
       retryable: (err) => isRetryable(err as { status?: number }),

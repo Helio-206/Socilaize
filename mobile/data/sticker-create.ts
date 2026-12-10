@@ -18,7 +18,7 @@ export type StickerCreateSteps = {
    * Keep the finished file to upload later. The sticker already exists, it was
    * made on the device; only the upload is missing.
    */
-  queue: (prepared: { uri: string; mime: string }) => Promise<unknown>;
+  queue: (prepared: { uri: string; mime: string }, mediaId?: string) => Promise<unknown>;
   /** Whether a failed upload is worth keeping for another try (offline, server busy). */
   retryable: (error: unknown) => boolean;
 };
@@ -33,18 +33,22 @@ export async function createSticker(
 ): Promise<StickerCreateResult> {
   // A picture that cannot be prepared is the person's to fix: nothing is queued.
   const prepared = await steps.prepare(uri, size, edit);
+  let mediaId: string | undefined;
   try {
     const media = await steps.upload({
       uri: prepared.uri,
       name: `sticker-${Date.now()}.webp`,
       mimeType: prepared.mime,
     });
+    mediaId = media.id;
     await steps.save(media.id);
   } catch (err) {
     // Offline, or the server not answering: the sticker is made, keep it and
     // send it when it can be. A refusal for good is shown, not hidden in a queue.
     if (!steps.retryable(err)) throw err;
-    await steps.queue(prepared);
+    // If the upload went through and only the save failed, the id goes with the
+    // file, so the outbox saves it without uploading a second copy.
+    await steps.queue(prepared, mediaId);
     return 'queued';
   }
   await steps.refresh();

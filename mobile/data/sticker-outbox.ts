@@ -82,13 +82,13 @@ function deleteFile(uri: string) {
 }
 
 /** Keep a finished sticker for upload, and try to send the queue now. */
-export async function queueSticker(prepared: { uri: string }): Promise<void> {
+export async function queueSticker(prepared: { uri: string }, mediaId?: string): Promise<void> {
   load();
   if (!dir().exists) dir().create({ intermediates: true });
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const target = new File(dir(), `${id}.webp`);
   new File(prepared.uri).copy(target);
-  pending = enqueue(pending, { id, fileUri: target.uri, mime: 'image/webp', createdAt: Date.now() });
+  pending = enqueue(pending, { id, fileUri: target.uri, mime: 'image/webp', createdAt: Date.now(), ...(mediaId ? { mediaId } : {}) });
   persist();
   emit();
 }

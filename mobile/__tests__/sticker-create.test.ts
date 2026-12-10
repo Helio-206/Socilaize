@@ -25,8 +25,8 @@ const steps: StickerCreateSteps = {
   refresh: async () => {
     calls.push('refresh');
   },
-  queue: async (p) => {
-    calls.push(`queue ${p.uri}`);
+  queue: async (p, mediaId) => {
+    calls.push(`queue ${p.uri}${mediaId ? ` ${mediaId}` : ''}`);
   },
   retryable: () => retryable,
 };
@@ -63,6 +63,7 @@ test('offline: the finished sticker is kept for later instead of lost (#276)', a
   failAt = 'upload';
   const result = await createSticker(steps, 'file:///a.jpg');
   expect(result).toBe('queued');
+  // The upload itself failed: no media id to carry.
   expect(calls).toContain('queue file:///tmp/s.webp');
   expect(calls.some((c) => c.startsWith('save'))).toBe(false);
   expect(calls).not.toContain('refresh');
@@ -71,7 +72,8 @@ test('offline: the finished sticker is kept for later instead of lost (#276)', a
 test('a save that failed after the upload is kept too', async () => {
   failAt = 'save';
   expect(await createSticker(steps, 'file:///a.jpg')).toBe('queued');
-  expect(calls).toContain('queue file:///tmp/s.webp');
+  // The upload went through: its id travels with the file, so it is not sent twice.
+  expect(calls).toContain('queue file:///tmp/s.webp media-1');
 });
 
 test('a refusal for good is thrown, not hidden in the queue', async () => {
